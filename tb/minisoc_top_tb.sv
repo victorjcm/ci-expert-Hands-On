@@ -23,6 +23,7 @@ module minisoc_top_tb;
 
     logic [127:0] inputs [0:255];
     logic [127:0] expected [0:255];
+    logic [127:0] obtained [0:255];   // blocos lidos da memória após a operação
     logic [127:0] case_key, case_iv;
     logic [63:0] case_counter;
     int case_id, case_mode, case_decrypt, case_blocks;
@@ -184,13 +185,81 @@ module minisoc_top_tb;
         end
     endtask
 
-    task automatic check_case_memory;
-        logic [31:0] value, wanted;
+    // Lê toda a memória: guarda os blocos processados em obtained[] e confere
+    // as palavras-guarda. A comparação dos blocos ocorre depois da impressão,
+    // para que uma divergência apareça no relatório antes do $fatal.
+    task automatic read_case_memory;
+        logic [31:0] value;
         for (int address = 0; address < 1024; address++) begin
             external_read(address, value);
-            wanted = (address < 4 * case_blocks)
-                   ? expected[address / 4][127 - 32*(address % 4) -: 32] : guard_word(address);
-            check_word($sformatf("readback palavra %0d", address), value, wanted);
+            if (address < 4 * case_blocks)
+                obtained[address / 4][127 - 32*(address % 4) -: 32] = value;
+            else
+                check_word($sformatf("palavra-guarda %0d", address), value, guard_word(address));
+        end
+    endtask
+
+    task automatic compare_case_blocks;
+        for (int address = 0; address < 4 * case_blocks; address++)
+            check_word($sformatf("bloco %0d palavra %0d", address / 4, address % 4),
+                       obtained[address / 4][127 - 32*(address % 4) -: 32],
+                       expected[address / 4][127 - 32*(address % 4) -: 32]);
+    endtask
+
+    // ------------------------------------------------------------------
+    // Impressão legível dos casos
+    // ------------------------------------------------------------------
+    function automatic string mode_name(input int mode);
+        case (mode)
+            0: mode_name = "ECB";
+            1: mode_name = "CBC";
+            5: mode_name = "CTR";
+            default: mode_name = $sformatf("MODE=%0d", mode);
+        endcase
+    endfunction
+
+    function automatic string direction_name(input int decrypt);
+        if (decrypt != 0)
+            direction_name = "decriptacao";
+        else
+            direction_name = "cifra";
+    endfunction
+
+    task automatic print_case_header(input string title, input logic [1:0] div);
+        $display("");
+        $display("=== %s %0d: %s %s, %0d bloco(s), PLL /%0d ===", title, case_id,
+                 mode_name(case_mode), direction_name(case_decrypt), case_blocks, 1 << div);
+        $display("    KEY      = %032h", case_key);
+        if (case_mode != 0)
+            $display("    IV       = %032h", case_iv);
+        if (case_mode == 5)
+            $display("    COUNTER  = %016h", case_counter);
+    endtask
+
+    task automatic print_block(input int block);
+        string verdict;
+        if (obtained[block] === expected[block])
+            verdict = "OK";
+        else
+            verdict = "DIVERGENTE";
+        $display("    Bloco %0d", block);
+        $display("      antes    (gravado na memoria) = %032h", inputs[block]);
+        $display("      depois   (lido da memoria)    = %032h", obtained[block]);
+        $display("      esperado (modelo Python)      = %032h  %s", expected[block], verdict);
+    endtask
+
+    // Até quatro blocos: todos. Acima disso: dois primeiros e dois últimos.
+    task automatic print_case_blocks;
+        if (case_blocks <= 4) begin
+            for (int block = 0; block < case_blocks; block++)
+                print_block(block);
+        end else begin
+            print_block(0);
+            print_block(1);
+            $display("    ... %0d blocos intermediarios omitidos na impressao, todos comparados",
+                     case_blocks - 4);
+            print_block(case_blocks - 2);
+            print_block(case_blocks - 1);
         end
     endtask
 
@@ -337,6 +406,7 @@ module minisoc_top_tb;
         int unsigned starts_before;
         disturb = (case_blocks == 256) && (div >= 2'd2);
         decoy = ((case_id % 4) == 3);
+        print_case_header("CASO", div);
 
         set_system_control(2'd0, 1'b0, 1'b0);                 // 1
         load_case_memory();                                    // 2
@@ -363,7 +433,9 @@ module minisoc_top_tb;
 
         set_system_control(div, 1'b1, 1'b0);                   // 13
         check(dut.aes_mem_owned === 1'b0, "Owner AES ainda confirmado apos devolucao");
-        check_case_memory();                                   // 14
+        read_case_memory();                                    // 14
+        print_case_blocks();
+        compare_case_blocks();
 
         // DONE permanece sticky; ao desligar o PLL, o status zera (decisão 1).
         expect_reg(6'h0c, status_word(case_blocks, 1'b0, 1'b1, 1'b0));
@@ -372,9 +444,13 @@ module minisoc_top_tb;
         expect_reg(6'h0c, 32'd0);
         check(dut.sys_rst_n === 1'b0, "Dominio do sistema fora de reset com PLL desligado");
         completed_cases++;
-        $display("CASO_OK id=%0d mode=%0d decrypt=%0d blocks=%0d div=/%0d%s%s",
-                 case_id, case_mode, case_decrypt, case_blocks, 1 << div,
-                 disturb ? " start_em_busy" : "", decoy ? " decoy" : "");
+        if (decoy)
+            $display("    Snapshot: AES_CONTROL gravado antes com MODE=7; o START usou MODE/DECRYPT da propria escrita");
+        if (disturb)
+            $display("    START extra durante BUSY (MODE=7, KEY0 alterada): ignorado pelo engine");
+        $display("    AES_STATUS final = %08h (DONE=1, ERROR=0, BLOCKS_DONE=%0d); palavras-guarda intactas",
+                 status_word(case_blocks, 1'b0, 1'b1, 1'b0), case_blocks);
+        $display("    CASO_OK id=%0d", case_id);
     endtask
 
     // ------------------------------------------------------------------
@@ -385,6 +461,8 @@ module minisoc_top_tb;
         int unsigned toggles_before, starts_before;
         toggles_before = cmd_req_toggles;
         starts_before = aes_start_count;
+        $display("");
+        $display("=== START FORA DE SEQUENCIA ===");
 
         set_system_control(2'd0, 1'b0, 1'b1);
         write_reg(6'h0a, 32'd1);
@@ -396,6 +474,7 @@ module minisoc_top_tb;
         #(OWNER_SETTLE_NS);
         check(aes_start_count == starts_before, "START sem PLL foi executado depois do lock");
         expect_reg(6'h0c, 32'd0);
+        $display("    START com PLL desligado: descartado; nao executou depois do lock (AES_STATUS=00000000)");
 
         set_system_control(2'd0, 1'b1, 1'b0);
         write_reg(6'h0b, 32'h00000001);
@@ -403,9 +482,11 @@ module minisoc_top_tb;
         check(cmd_req_toggles == toggles_before, "START aceito com MEM_SEL_AES=0");
         check(aes_start_count == starts_before, "START sem MEM_SEL_AES chegou ao engine");
         expect_reg(6'h0c, 32'd0);
+        $display("    START com MEM_SEL_AES=0: descartado (AES_STATUS=00000000)");
 
         set_system_control(2'd0, 1'b0, 1'b0);
         check_guard_memory("memoria apos START fora de sequencia");
+        $display("    Memoria inalterada (1024 palavras-guarda conferidas)");
     endtask
 
     // Configurações inválidas via SPI: ERROR sem acesso à memória.
@@ -416,20 +497,25 @@ module minisoc_top_tb;
         wait_lock_spi();
         set_system_control(2'd3, 1'b1, 1'b1);
         starts_before = aes_start_count;
+        $display("");
+        $display("=== CONFIGURACOES INVALIDAS (PLL /8) ===");
 
         write_reg(6'h0a, 32'd0);
         write_reg(6'h0b, 32'h00000001);
         expect_reg(6'h0c, status_word(0, 1'b1, 1'b0, 1'b0));
         rejected_cases++;
+        $display("    NUM_BLOCKS=0         -> AES_STATUS=%08h (ERROR=1)", status_word(0, 1'b1, 1'b0, 1'b0));
         write_reg(6'h0a, 32'd257);
         write_reg(6'h0b, 32'h00000001);
         expect_reg(6'h0c, status_word(0, 1'b1, 1'b0, 1'b0));
         rejected_cases++;
+        $display("    NUM_BLOCKS=257       -> AES_STATUS=%08h (ERROR=1)", status_word(0, 1'b1, 1'b0, 1'b0));
         // PCBC: código definido no guia, rejeitado nesta v1.0 (Semana 10).
         write_reg(6'h0a, 32'd1);
         write_reg(6'h0b, {27'd0, 3'd2, 1'b0, 1'b1});
         expect_reg(6'h0c, status_word(0, 1'b1, 1'b0, 1'b0));
         rejected_cases++;
+        $display("    MODE=2 (PCBC, v1.1) -> AES_STATUS=%08h (ERROR=1)", status_word(0, 1'b1, 1'b0, 1'b0));
         // Cada START inválido chega ao engine, que o rejeita sem processar.
         check(aes_start_count - starts_before == 3, "START invalido nao chegou ao engine");
 
@@ -437,6 +523,7 @@ module minisoc_top_tb;
         set_system_control(2'd3, 1'b0, 1'b0);
         expect_reg(6'h0c, 32'd0);
         check_guard_memory("memoria apos configuracao invalida");
+        $display("    Memoria inalterada (1024 palavras-guarda conferidas)");
     endtask
 
     // Aborto durante a operação, por rst_n global ou por PLL_ENABLE=0.
@@ -445,6 +532,15 @@ module minisoc_top_tb;
         int unsigned aborted_words;
         logic [31:0] value, wanted;
         bit found;
+        int untouched;
+        string cause;
+
+        if (by_reset)
+            cause = "rst_n=0";
+        else
+            cause = "PLL_ENABLE=0";
+        print_case_header("ABORTO antes do caso", 2'd3);
+        $display("    Causa do aborto: %s, apos pelo menos dois blocos gravados", cause);
 
         set_system_control(2'd0, 1'b0, 1'b0);
         load_case_memory();
@@ -488,6 +584,8 @@ module minisoc_top_tb;
 
         for (int address = 0; address < 1024; address++) begin
             external_read(address, value);
+            if (address < 4 * case_blocks)
+                obtained[address / 4][127 - 32*(address % 4) -: 32] = value;
             if (address < aborted_words)
                 wanted = expected[address / 4][127 - 32*(address % 4) -: 32];
             else if (address < 4 * case_blocks)
@@ -497,8 +595,25 @@ module minisoc_top_tb;
             check_word("memoria apos aborto", value, wanted);
         end
         aborted_cases++;
-        $display("ABORTO_OK id=%0d causa=%s palavras_gravadas=%0d",
-                 case_id, by_reset ? "rst_n" : "PLL_ENABLE=0", aborted_words);
+
+        // Primeiro bloco processado e primeiro bloco que o aborto deixou intacto.
+        untouched = (aborted_words + 3) / 4;
+        $display("    Palavras gravadas antes do aborto: %0d (%0d blocos); sem rollback",
+                 aborted_words, aborted_words / 4);
+        print_block(0);
+        if (untouched < case_blocks) begin
+            // Variável string evita o preenchimento com espaços de literais
+            // de tamanhos diferentes em uma expressão condicional.
+            if (obtained[untouched] === inputs[untouched])
+                cause = "OK, intacto";
+            else
+                cause = "ALTERADO";
+            $display("    Bloco %0d (nao processado)", untouched);
+            $display("      antes    (gravado na memoria) = %032h", inputs[untouched]);
+            $display("      depois   (lido da memoria)    = %032h  %s", obtained[untouched], cause);
+        end
+        $display("    AES_STATUS apos o aborto = 00000000; palavras-guarda intactas");
+        $display("    ABORTO_OK id=%0d", case_id);
     endtask
 
     // ------------------------------------------------------------------
@@ -529,6 +644,11 @@ module minisoc_top_tb;
         apply_reset();
         external_read(0, value);
         check_word("reset nao apaga memoria", value, guard_word(0));
+        $display("");
+        $display("=== INICIALIZACAO (PLL desligado) ===");
+        $display("    16 registradores lidos via SPI: VERSION=%08h, demais em zero", FRONTEND_VERSION);
+        $display("    AES em reset e sem clock; owner da memoria = MEMORY DATA");
+        $display("    1024 palavras gravadas pela MEMORY DATA; conteudo preservado apos rst_n");
 
         start_out_of_sequence();
         invalid_configurations();
@@ -556,6 +676,12 @@ module minisoc_top_tb;
 
         check((completed_cases == 22) && (aborted_cases == 2) && (rejected_cases == 3),
               "Cobertura dirigida incompleta");
+        $display("");
+        $display("=== RESUMO ===");
+        $display("    Operacoes completas pelo fluxo de 14 passos: %0d (ECB, CBC e CTR; cifra e decriptacao)",
+                 completed_cases);
+        $display("    Abortos com recuperacao: %0d | Configuracoes rejeitadas: %0d", aborted_cases,
+                 rejected_cases);
         $display("MINISOC_TOP_PASS checks=%0d operations=%0d aborts=%0d rejected=%0d vectors=%0d",
                  checks, completed_cases, aborted_cases, rejected_cases, total_cases);
         $finish;
