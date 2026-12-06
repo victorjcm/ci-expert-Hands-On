@@ -15,7 +15,7 @@ Foram implementados o front-end SPI, o banco de registradores no domínio always
 | Implementada espera pseudoaleatória após enable; verificados bloqueio quando desabilitado, retirada de lock e reabilitação. O fechamento do clock aguarda uma borda de descida para preservar o pulso em andamento. | Aquisição de lock e bloqueio do clock | ✅ |
 | O [testbench](../../tb/tb_minisoc_semana_05.sv) verificou os 13 registradores R/W e as tentativas de escrita nos três registradores somente de leitura. | Escrita/leitura dos R/W e proteção dos R | ✅ |
 | Testados os quatro divisores, com consulta de SYSTEM_STATUS por SPI e verificação dos períodos de saída. | Habilitação do PLL e polling até PLL_LOCKED=1 | ✅ |
-| Fontes e testbench disponíveis nos links acima; [registro de lint](semana_05/lint_recebido.txt) sem erros. | RTL, testbench e relatório de lint | ✅ |
+| Fontes e testbench disponíveis nos links acima; [registro de lint](semana_05/lint.txt) sem erros. | RTL, testbench e relatório de lint | ✅ |
 
 ## Resultados obtidos
 
@@ -39,11 +39,11 @@ Os testes de acesso aos registradores, START, recuperação após reset e funcio
 
 ### Print da execução dos testes
 
-O print fornecido mostra a elaboração, os locks nos quatro divisores, a reabilitação e o resultado final do testbench.
+O print da execução mostra a elaboração, os locks nos quatro divisores, a reabilitação e o resultado final do testbench.
 
 ![Execução do testbench da semana 5: locks do PLL e resultado SEMANA_05_PASS](semana_05/figures/execucao_2026-11-25.png)
 
-[Ampliar o print](semana_05/figures/execucao_2026-11-25.png) · [Consultar a transcrição dos resultados](semana_05/execucao_recebida.txt)
+[Ampliar o print](semana_05/figures/execucao_2026-11-25.png) · [Consultar a transcrição dos resultados](semana_05/execucao.txt)
 
 ## Próximos passos — Semana 07
 

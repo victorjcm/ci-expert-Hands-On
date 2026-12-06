@@ -52,7 +52,7 @@ syntax:
 		$(RTL_FILES) \
 		$(TB_FILES)
 
-# Geração explícita pelo usuário; não é disparada por syntax/compile/run.
+# Geração explícita com make vectors; não é disparada por syntax/compile/run.
 PYTHON ?= python3
 vectors:
 	$(PYTHON) scripts/gen_semana_06_vectors.py

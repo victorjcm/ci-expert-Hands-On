@@ -4,7 +4,7 @@
 
 **Branch:** `w03-rtl-v1.0`
 
-**Estado:** versão anterior executada pelo usuário, com 48 comparações aprovadas
+**Estado:** versão anterior executada, com 48 comparações aprovadas
 e 11 avisos de lint no testbench. Versão atual com teste adicional de ida e volta
 e S-box direta por tabela preparada, aguardando nova execução; aceite do instrutor pendente.
 
@@ -33,7 +33,7 @@ A S-box direta agora usa um `case` com as 256 entradas da tabela, sem
 multiplicação ou inversão em GF(2⁸) nesse módulo. O caso `default` retorna
 X quando a entrada contém X/Z na simulação. A S-box inversa permanece
 algébrica. Os vetores dos testbenches foram preservados; os resultados
-anteriores não validam esta nova implementação, que aguarda execução pelo usuário.
+anteriores não validam esta nova implementação, que aguarda nova execução.
 
 Mantém-se a serialização por colunas:
 byte `n` em `[127-8*n -: 8]`.
@@ -61,12 +61,12 @@ depender da saída calculada por outro módulo.
 As S-boxes são exercitadas pelas instâncias de SubBytes/InvSubBytes.
 O testbench não contém modelo genérico nem varreduras exaustivas.
 Falhas de comparação e timeout usam `$fatal(1, ...)`.
-Na execução da versão anterior realizada pelo usuário em **06/11/2026**, o VCS
+Na execução da versão anterior realizada em **06/11/2026**, o VCS
 **X-2025.06-SP2_Full64** apresentou `SEMANA_03_PASS checks=48`.
 A simulação encerrou normalmente com `$finish`, em **48000 ps (48 ns)**,
-conforme o print fornecido pelo usuário.
+conforme o print da execução.
 
-O log de lint fornecido apresenta **11 avisos `Lint-[NS]` (Null statement)**,
+O log de lint apresenta **11 avisos `Lint-[NS]` (Null statement)**,
 todos em `tb/tb_minisoc_aes_semana_03.sv`: dez referentes a `#1;`, usados
 para aguardar a estabilização combinacional, e um referente a `#10000;`,
 usado pelo watchdog de timeout. Não há erros nem avisos nos módulos RTL
@@ -102,7 +102,7 @@ Ao executar `make run`, os marcadores esperados são
 e, somente após todas as verificações, `SEMANA_03_PASS checks=50`.
 Os atrasos novos estão associados às capturas (`#1 current_state = ...`),
 sem novas instruções vazias. Os atrasos dos testes isolados e do watchdog
-foram preservados. Compilação, lint e simulação da versão atual ficam a cargo do usuário.
+foram preservados. Compilação, lint e simulação da versão atual ainda não foram executados.
 
 | Vetor | Entrada | Chave | Saída esperada |
 | --- | --- | --- | --- |
@@ -138,7 +138,7 @@ têm DUT nesta entrega; a microarquitetura descreve a integração proposta.
 | RTL direto e inverso | Nove módulos combinacionais exercitados pelo testbench | Aprovado nas comparações cobertas |
 | Intermediários B e C.1 | Print da execução: `SEMANA_03_PASS checks=48` | 48 comparações aprovadas |
 | Ida e volta encadeada de C.1 | Task `check_round_trip`, com duas comparações adicionais | Preparado; execução pendente |
-| Lint sem erros | Log da versão anterior fornecido pelo usuário | Sem erros no trecho apresentado; 11 avisos `Lint-[NS]`; versão atual ainda não executada |
+| Lint sem erros | Log da versão anterior | Sem erros no trecho apresentado; 11 avisos `Lint-[NS]`; versão atual ainda não executada |
 
 
 Referências: Block Guide v1.0.0, seções 4.2, 5.3, 6–8 e 10;

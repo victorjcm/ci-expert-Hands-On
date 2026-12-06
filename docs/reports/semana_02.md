@@ -134,7 +134,7 @@ são intencionais e pertencem apenas ao testbench; não representam lógica
 sequencial no RTL nem divergência funcional. Foram mantidos e registrados
 como avisos justificados, sem desabilitar `+lint=all`.
 
-Não aparecem erros de análise, compilação ou elaboração na saída fornecida.
+Não aparecem erros de análise, compilação ou elaboração na saída da execução.
 O fluxo prosseguiu para VCS e simulação. Portanto, o resultado é **lint sem
 erros reportados, com seis avisos analisados no testbench**, e não ausência
 total de mensagens de lint.

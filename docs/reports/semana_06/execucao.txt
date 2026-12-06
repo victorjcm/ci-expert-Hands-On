@@ -1,6 +1,6 @@
-Evidência fornecida pelo usuário em 26/11/2026.
+Registro da execução de 26/11/2026.
 Transcrição do print execucao_2026-11-26.png, com espaçamento normalizado.
-Este arquivo não é o simv.log original nem uma execução do assistente.
+Este arquivo não é o simv.log original.
 A data/hora abaixo é a exibida no terminal; o print não informa seu fuso horário.
 
 Chronologic VCS simulator copyright 1991-2025

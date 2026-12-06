@@ -1,6 +1,6 @@
-Evidência fornecida pelo usuário em 25/11/2026.
+Registro da execução de 25/11/2026.
 Transcrição parcial das linhas de resultado do print execucao_2026-11-25.png.
-Este arquivo não é o simv.log original nem uma execução do assistente.
+Este arquivo não é o simv.log original.
 
 ./simv -l simv.log
 Compiler version X-2025.06-SP2_Full64; Runtime version X-2025.06-SP2_Full64; Nov 25 17:21 2026

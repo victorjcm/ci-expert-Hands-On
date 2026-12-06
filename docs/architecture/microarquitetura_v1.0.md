@@ -4,12 +4,16 @@
 
 ![Figura 1. Organização interna.](images/organizacao_interna_v1.0.png)
 
-`minisoc_top.sv` conectará os blocos, reset e seleção do porto. Permanecem
+> **Atualização de 06/12/2026 (Semana 7):** todos os módulos citados estão
+> implementados. A seção 8 descreve a integração realizada em `minisoc_top.sv`;
+> onde ela diverge das propostas das seções 5 e 6, vale a seção 8.
+
+`minisoc_top.sv` conecta os blocos, reset e seleção do porto. Permanecem
 exatamente as portas externas da seção 3: `clk`, `rst_n`, `spi_sclk`,
 `spi_cs_n`, `spi_mosi`, `spi_miso`, `mem_clk`, `mem_i_data[31:0]`,
 `mem_i_wr_en`, `mem_i_addr[9:0]` e `mem_o_data[31:0]`.
 
-| Arquivo futuro, sob `rtl/` | Responsabilidade e armazenamento proposto |
+| Arquivo, sob `rtl/` | Responsabilidade e armazenamento |
 | --- | --- |
 | `minisoc_spi/minisoc_spi.sv` | RX/TX de 40 bits, contador serial de 6 bits, mailboxes e banco de configuração/status |
 | `minisoc_aes/minisoc_aes_top.sv` | Snapshot da operação, FSM, acesso por palavras e lógica dos seis modos |
@@ -23,7 +27,7 @@ quando o AES é proprietário. O reset local `sys_rst_n` alcança esses três
 blocos AES; não apaga a memória. `clk` permanece ativo para configurar o SPI/PLL,
 e `mem_clk` pertence ao mestre externo, com limite de 200 MHz.
 
-Interfaces **internas propostas para os módulos futuros**, síncronas a
+Interfaces **internas implementadas**, síncronas a
 `sys_clk` no lado AES. Os subblocos AES usam reset ativo em zero; a memória
 não possui reset funcional:
 
@@ -69,8 +73,8 @@ engine apenas inicia e espera esse processamento, sem duplicar o contador.
 
 A expansão proposta registra K0 e calcula K1..K10 em dez ciclos por operação,
 com RotWord, SubWord e Rcon. O banco ocupa 1.408 bits e permite começar a
-decriptação por K10 sem expandir novamente a cada bloco. Esse RTL é futuro;
-o testbench desta semana fornece round keys constantes.
+decriptação por K10 sem expandir novamente a cada bloco. A expansão foi
+implementada na Semana 4 (`minisoc_aes_key_exp.sv`).
 
 **Convenção:** byte `n = state[127-8*n -: 8] = s[n%4][n/4]`.
 Cada palavra de 32 bits é uma coluna; Word 0 é `[127:96]`.
@@ -87,8 +91,8 @@ Os nove módulos entregues são combinacionais, sem clock/reset/armazenamento.
 | `minisoc_aes_mix_columns.sv` / `minisoc_aes_inv_mix_columns.sv` | Mesma interface de estado; quatro colunas em paralelo; a inversa instancia MixColumns |
 | `minisoc_aes_add_round_key.sv` | `i_state[127:0]`, `i_round_key[127:0]` → `o_state[127:0]` por XOR |
 
-Os sinais sequenciais descritos acima pertencerão aos módulos futuros de
-controle/datapath. Não são portas dos nove módulos combinacionais entregues.
+Os sinais sequenciais descritos acima pertencem a `minisoc_aes_dp` e
+`minisoc_aes_key_exp`. Não são portas dos nove módulos combinacionais.
 
 A S-box direta consulta a tabela da FIPS-197 (Figura 7) por um `case`
 combinacional de 256 entradas. A S-box inversa mantém a implementação
@@ -119,6 +123,11 @@ Enquanto CHECK estiver ativo, não se aceita uma segunda solicitação.
 | WRITE_WORD | Uma escrita por borda, Word 0..3, nos endereços originais |
 | NEXT_BLOCK | Calcular `next_done = blocks_done + 9'd1`, registrá-lo e comparar esse novo valor com NUM_BLOCKS |
 | COMPLETE | Desativar BUSY, tornar DONE sticky e publicar status |
+
+No RTL implementado, CHECK está incorporado a IDLE (validação no ciclo do
+START) e COMPLETE a NEXT_BLOCK (BUSY=0 e DONE=1 na borda do último bloco).
+Os estados são `IDLE, KEY_START, KEY_WAIT, READ_REQ, READ_CAPTURE, PREPARE,
+AES_START, AES_WAIT, POSTPROCESS, WRITE_WORD, NEXT_BLOCK`.
 
 `block_index[7:0]` representa 0..255; `word_index[1:0]`, 0..3. O endereço é
 `{block_index, word_index}`. `blocks_done[8:0]` e `num_blocks[8:0]` representam
@@ -279,7 +288,57 @@ defensiva na integração.
 | 0x0A | NUM_BLOCKS | Validar 32 bits, faixa 1..256 |
 | 0x0B | AES_CONTROL | MODE[4:2], DECRYPT[1], START[0] write-one-pulse |
 | 0x0C | AES_STATUS | BLOCKS_DONE[11:3], ERROR[2], DONE[1], BUSY[0] |
-| 0x0D | VERSION | Valor a confirmar |
+| 0x0D | VERSION | `0x00010000` (convenção do RTL, a confirmar com o verificador) |
 | 0x0E | SYSTEM_CONTROL | PLL_DIV_SEL[3:2], PLL_ENABLE[1], MEM_SEL_AES[0] |
 | 0x0F | SYSTEM_STATUS | PLL_LOCKED[0] |
 | 0x3F | NOP | Fase de retorno de leitura |
+
+Na resposta do NOP, o SPI envia oito zeros seguidos de DATA[31:0]
+(`{8'h00, dado}`), alinhado com o cabeçalho do frame.
+
+## 8. Integração implementada (RTL v1.0, Semana 7)
+
+`minisoc_top.sv` mantém as 11 portas da seção 3 e contém, além das
+instâncias, os resets, as pontes de CDC e a sincronização do owner. A análise
+de CDC está em `docs/reports/semana_07/cdc_analise.md`.
+
+**Resets.**
+
+| Sinal | Geração | Uso |
+| --- | --- | --- |
+| `ctrl_rst_n` | `rst_n` sincronizado por 2 flops em `clk` | SPI e PLL |
+| `sys_release_n` | Flop em `clk`: `PLL_ENABLE & lock sincronizado` | Pontas `clk` das pontes; origem de `sys_rst_n` |
+| `sys_rst_n` | 2 flops em `sys_clk`, clear assíncrono por `sys_release_n` | Engine AES e pontas `sys_clk` das pontes |
+
+Diferença em relação à seção 6: `sys_release_n` é **registrado**, e não um AND
+combinacional, para não gerar pulsos curtos de reset. O sinal `sys_ready` não
+foi necessário: a ponta `clk` da ponte de comando é liberada antes, e um
+START aceito nesse intervalo é consumido quando `sys_rst_n` é liberado.
+
+**Ponte de comando `clk → sys_clk`.** Ao aceitar START, a origem copia KEY,
+IV, COUNTER, NUM_BLOCKS, MODE e DECRYPT (356 bits) e inverte `cmd_req`. O
+destino sincroniza o toggle por 2 flops e gera `aes_start = cmd_req_sync ^
+cmd_ack`, devolvendo o ack na mesma borda em que o engine amostra o
+snapshot. MODE e DECRYPT são os da mesma escrita de START. A origem descarta
+START se o domínio do sistema estiver em reset, se houver comando pendente ou
+se `MEM_SEL_AES=0`. O engine ignora START durante BUSY ou sem owner efetivo.
+Diferença em relação à seção 5: START antes da confirmação do owner é
+descartado pelo engine, sem espera.
+
+**Ponte de status `sys_clk → clk`.** `{BLOCKS_DONE, ERROR, DONE, BUSY}` é
+publicado como amostra única de 12 bits, estável até o ack. Mudanças durante
+uma publicação seguem na próxima; o último estado estável sempre é publicado.
+As duas pontas são reiniciadas com o domínio do sistema, portanto AES_STATUS
+lê zero com o PLL desligado, sem lock ou em reset (ponto em alinhamento).
+
+**Ownership.** A saída do latch da memória (owner efetivo) é sincronizada por
+2 flops em `sys_clk` e alimenta `i_mem_owned`. Contrato do mestre externo:
+manter `mem_clk=0` e `mem_i_wr_en=0` desde antes da escrita de `MEM_SEL_AES`
+até 100 ns após a subida de `spi_cs_n` desse frame, devolver a memória
+somente após DONE=1 e manter `mem_clk` baixo em algum momento durante
+`rst_n=0`. A latência estimada da troca é inferior a 20 ns com divisor /8.
+
+**Verificação.** `tb/minisoc_top_tb.sv` executa os 14 passos da seção 9 do
+Block Guide com os vetores da Semana 6, nos quatro divisores, além de START
+fora de sequência, configurações inválidas e abortos por `rst_n` e por
+`PLL_ENABLE=0`. Resultado e lint: `docs/reports/semana_07.md`.

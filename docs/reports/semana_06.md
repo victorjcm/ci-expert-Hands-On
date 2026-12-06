@@ -53,7 +53,7 @@ A conclusão do roteiro inclui os testes de snapshot, START durante BUSY, START 
 
 ![Execução do testbench da semana 6: casos ECB, CBC, CTR e resultado SEMANA_06_PASS](semana_06/figures/execucao_2026-11-26.png)
 
-[Ampliar o print](semana_06/figures/execucao_2026-11-26.png) · [Registro da execução](semana_06/execucao_recebida.txt) · [Registro de lint](semana_06/lint_recebido.txt)
+[Ampliar o print](semana_06/figures/execucao_2026-11-26.png) · [Registro da execução](semana_06/execucao.txt) · [Registro de lint](semana_06/lint.txt)
 
 ## Limitações conhecidas da v1.0 nesta entrega
 

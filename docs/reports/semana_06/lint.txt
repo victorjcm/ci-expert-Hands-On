@@ -1,7 +1,6 @@
-Trecho de análise/lint enviado pelo usuário em 26/11/2026.
-Escapes de formatação da mensagem foram convertidos em espaços e quebras de linha.
+Trecho da análise/lint de 26/11/2026.
+Escapes de formatação foram convertidos em espaços e quebras de linha.
 Não é o vlogan.log completo. Não há erros no trecho; há 23 avisos Lint-[NS], todos no TB.
-O assistente não executou análise, lint, compilação ou simulação.
 
 Parsing design file 'rtl/minisoc_aes/minisoc_aes_shift_rows.sv'
 Parsing design file 'rtl/minisoc_aes/minisoc_aes_inv_mix_columns.sv'

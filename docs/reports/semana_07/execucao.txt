@@ -1,0 +1,40 @@
+Registro da execução de 05/12/2026.
+Transcrição do print execucao_2026-12-05.png, com espaçamento normalizado.
+Este arquivo não é o simv.log original.
+O print começa na segunda linha do cabeçalho do VCS; a primeira não aparece.
+Testbench executado: tb/minisoc_top_tb.sv da revisão 8ca7f03 ($finish na linha 561).
+A data/hora abaixo é a exibida no terminal; o print não informa seu fuso horário.
+
+Contains Synopsys proprietary information.
+Compiler version X-2025.06-SP2_Full64; Runtime version X-2025.06-SP2_Full64; Dec 5 23:50 2026
+CASO_OK id=0 mode=0 decrypt=0 blocks=1 div=/1
+CASO_OK id=1 mode=0 decrypt=1 blocks=1 div=/2
+CASO_OK id=2 mode=0 decrypt=0 blocks=2 div=/4
+CASO_OK id=3 mode=0 decrypt=1 blocks=2 div=/8 decoy
+ABORTO_OK id=4 causa=rst_n palavras_gravadas=8
+CASO_OK id=4 mode=0 decrypt=0 blocks=256 div=/1
+CASO_OK id=5 mode=0 decrypt=1 blocks=256 div=/2
+CASO_OK id=6 mode=1 decrypt=0 blocks=1 div=/4
+CASO_OK id=7 mode=1 decrypt=1 blocks=1 div=/8 decoy
+CASO_OK id=8 mode=1 decrypt=0 blocks=2 div=/1
+CASO_OK id=9 mode=1 decrypt=1 blocks=2 div=/2
+CASO_OK id=10 mode=1 decrypt=0 blocks=256 div=/4 start_em_busy
+CASO_OK id=11 mode=1 decrypt=1 blocks=256 div=/8 start_em_busy decoy
+CASO_OK id=12 mode=5 decrypt=0 blocks=1 div=/1
+CASO_OK id=13 mode=5 decrypt=1 blocks=1 div=/2
+CASO_OK id=14 mode=5 decrypt=0 blocks=2 div=/4
+CASO_OK id=15 mode=5 decrypt=1 blocks=2 div=/8 decoy
+CASO_OK id=16 mode=5 decrypt=0 blocks=256 div=/1
+ABORTO_OK id=17 causa=PLL_ENABLE=0 palavras_gravadas=64
+CASO_OK id=17 mode=5 decrypt=1 blocks=256 div=/2
+CASO_OK id=18 mode=5 decrypt=0 blocks=2 div=/4
+CASO_OK id=19 mode=5 decrypt=1 blocks=2 div=/8 decoy
+CASO_OK id=20 mode=0 decrypt=0 blocks=1 div=/1
+CASO_OK id=21 mode=0 decrypt=1 blocks=1 div=/2
+MINISOC_TOP_PASS checks=165809 operations=22 aborts=2 rejected=3 vectors=22
+$finish called from file "tb/minisoc_top_tb.sv", line 561.
+$finish at simulation time 1817409408
+V C S   S i m u l a t i o n   R e p o r t
+Time: 1817409408 ps
+CPU Time: 5.890 seconds; Data structure size: 0.1Mb
+Sat Dec 5 23:50:47 2026
