@@ -11,14 +11,20 @@ SYN_DIR   = syn
 PKG_FILES =
 
 RTL_FILES = $(wildcard $(RTL_DIR)/minisoc_aes/*.sv) \
-			$(RTL_DIR)/minisoc_mem/minisoc_memory.sv
-
-TB_FILES = $(TB_DIR)/tb_minisoc_semana_06.sv
+			$(RTL_DIR)/minisoc_mem/minisoc_memory.sv \
+			$(RTL_DIR)/minisoc_pll/minisoc_pll_mock.sv \
+			$(RTL_DIR)/minisoc_spi/minisoc_spi.sv \
+			$(RTL_DIR)/minisoc_top.sv
 
 # ==========================================
 # Top do testbench
 # ==========================================
-TOP = tb_minisoc_semana_06
+# Padrão: teste integrado da semana 7. Os testes anteriores continuam
+# disponíveis, por exemplo: make run TOP=tb_minisoc_semana_06
+TOP ?= minisoc_top_tb
+
+# O arquivo do testbench tem o mesmo nome do módulo top.
+TB_FILES = $(TB_DIR)/$(TOP).sv
 
 # ==========================================
 # Flags 
