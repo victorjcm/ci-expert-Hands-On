@@ -30,8 +30,11 @@ set_clock_uncertainty 0.05 [get_clocks clk]
 set_clock_transition  0.05 [get_clocks clk]
 
 # spi_sclk: até 25 MHz. RX na borda de subida; resposta e TX na descida.
+# Setup: margem folgada para o jitter do mestre externo.
+# Hold: só o skew interno, que não depende do período; mesmo valor de clk.
 create_clock -name spi_sclk -period 40 [get_ports spi_sclk]
-set_clock_uncertainty 0.5 [get_clocks spi_sclk]
+set_clock_uncertainty -setup 0.5  [get_clocks spi_sclk]
+set_clock_uncertainty -hold  0.05 [get_clocks spi_sclk]
 set_clock_transition  0.1 [get_clocks spi_sclk]
 
 # ============================================================

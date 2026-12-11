@@ -32,14 +32,20 @@ create_clock -name sys_clk -period 0.5 [get_pins u_pll/o_sys_clk]
 set_clock_uncertainty 0.05 [get_clocks sys_clk]
 set_clock_transition  0.05 [get_clocks sys_clk]
 
+# Clocks externos (spi_sclk e mem_clk): incerteza de setup folgada para o
+# jitter do mestre externo. A de hold cobre só o skew interno, que não
+# depende do período, e usa o mesmo valor de clk e sys_clk.
+
 # 3. spi_sclk: até 25 MHz. RX na borda de subida, TX na de descida.
 create_clock -name spi_sclk -period 40 [get_ports spi_sclk]
-set_clock_uncertainty 0.5 [get_clocks spi_sclk]
+set_clock_uncertainty -setup 0.5  [get_clocks spi_sclk]
+set_clock_uncertainty -hold  0.05 [get_clocks spi_sclk]
 set_clock_transition  0.1 [get_clocks spi_sclk]
 
 # 4. mem_clk: até 200 MHz, porto externo da memória.
 create_clock -name mem_clk -period 5 [get_ports mem_clk]
-set_clock_uncertainty 0.2 [get_clocks mem_clk]
+set_clock_uncertainty -setup 0.2  [get_clocks mem_clk]
+set_clock_uncertainty -hold  0.05 [get_clocks mem_clk]
 set_clock_transition  0.1 [get_clocks mem_clk]
 
 # ============================================================
