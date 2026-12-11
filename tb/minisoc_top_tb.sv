@@ -1,5 +1,4 @@
 `timescale 1ns/1ps
-`default_nettype none
 
 // Testbench integrado da Semana 7. Estímulos somente pelas portas de topo
 // (CLK, RESET, SPI e MEMORY DATA); sinais internos do DUT são apenas
@@ -698,5 +697,3 @@ module minisoc_top_tb;
         #8000000 $fatal(1, "Timeout global do teste integrado");
     end
 endmodule
-
-`default_nettype wire

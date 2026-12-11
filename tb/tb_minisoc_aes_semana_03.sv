@@ -1,5 +1,4 @@
 `timescale 1ns/1ps
-`default_nettype none
 
 module tb_minisoc_aes_semana_03;
     // Semana 3: transformações isoladas contra valores intermediários fixos
@@ -301,5 +300,3 @@ module tb_minisoc_aes_semana_03;
         $fatal(1, "FAIL testbench timeout");
     end
 endmodule
-
-`default_nettype wire

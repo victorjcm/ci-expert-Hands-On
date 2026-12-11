@@ -1,5 +1,4 @@
 `timescale 1ns/1ps
-`default_nettype none
 
 // SPI Mode 0, MSB-first. Banco e comando START pertencem ao clk always-on.
 // Leitura: READ request e depois NOP; MISO devolve {8'h00, dado[31:0]}.
@@ -245,5 +244,3 @@ module minisoc_spi #(
         end
     end
 endmodule
-
-`default_nettype wire

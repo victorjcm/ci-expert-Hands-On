@@ -1,5 +1,4 @@
 `timescale 1ns/1ps
-`default_nettype none
 
 // FIPS-197, seção 5.1.3: multiplicação independente de cada coluna do estado
 // pela matriz {02,03,01,01; 01,02,03,01; 01,01,02,03; 03,01,01,02} em GF(2^8).
@@ -30,5 +29,3 @@ module minisoc_aes_mix_columns (
         };
     end
 endmodule
-
-`default_nettype wire

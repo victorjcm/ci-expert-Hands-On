@@ -1,5 +1,4 @@
 `timescale 1ns/1ps
-`default_nettype none
 
 module tb_minisoc_aes_semana_04;
     // Referências fixas da FIPS-197 (2001). Nenhum modelo AES calcula o esperado.
@@ -346,5 +345,3 @@ module tb_minisoc_aes_semana_04;
         #100000 $fatal(1, "FAIL timeout do testbench da semana 4");
     end
 endmodule
-
-`default_nettype wire

@@ -1,5 +1,4 @@
 `timescale 1ns/1ps
-`default_nettype none
 
 // O byte n ocupa state[127 - 8*n -: 8] e representa s[n % 4][n / 4].
 // Dezesseis S-boxes inversas independentes, uma para cada byte do estado.
@@ -14,5 +13,3 @@ module minisoc_aes_inv_sub_bytes (
         );
     end
 endmodule
-
-`default_nettype wire

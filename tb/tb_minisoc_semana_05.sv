@@ -1,5 +1,4 @@
 `timescale 1ns/1ps
-`default_nettype none
 
 module tb_minisoc_semana_05;
     localparam logic [31:0] FRONTEND_VERSION = 32'h0001_0000;
@@ -407,5 +406,3 @@ module tb_minisoc_semana_05;
         #2000000 $fatal(1, "Timeout global da semana 5");
     end
 endmodule
-
-`default_nettype wire

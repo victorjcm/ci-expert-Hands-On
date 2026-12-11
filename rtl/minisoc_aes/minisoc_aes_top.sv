@@ -1,5 +1,4 @@
 `timescale 1ns/1ps
-`default_nettype none
 
 // Engine de bloco da semana 6. Comando e snapshot já pertencem a clk.
 // O bridge SPI/PLL será conectado na integração; i_mem_owned é o owner efetivo.
@@ -205,5 +204,3 @@ module minisoc_aes_top (
         end
     end
 endmodule
-
-`default_nettype wire

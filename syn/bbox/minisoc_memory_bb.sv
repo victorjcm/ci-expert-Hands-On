@@ -1,5 +1,3 @@
-`default_nettype none
-
 // Caixa-preta da memória para a síntese do chip (syn/synth.tcl).
 // Mesmo nome e mesmas portas de rtl/minisoc_mem/minisoc_memory.sv,
 // sem lógica. A simulação continua usando o RTL da memória.
@@ -21,5 +19,3 @@ module minisoc_memory (
     output wire [31:0] aes_o_data
 );
 endmodule
-
-`default_nettype wire

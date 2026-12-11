@@ -1,5 +1,3 @@
-`default_nettype none
-
 // Caixa-preta do PLL para a síntese do chip (syn/synth.tcl).
 // Mesmo nome e mesmas portas de rtl/minisoc_pll/minisoc_pll_mock.sv,
 // sem lógica. A simulação continua usando o RTL do mock.
@@ -14,5 +12,3 @@ module minisoc_pll_mock (
     output wire       o_locked
 );
 endmodule
-
-`default_nettype wire

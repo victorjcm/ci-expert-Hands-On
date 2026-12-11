@@ -1,5 +1,4 @@
 `timescale 1ns/1ps
-`default_nettype none
 
 // Top-level do MiniSoC AES: conecta SPI, PLL mock, AES engine e memória.
 // Expõe somente CLK, RESET, SPI e MEMORY DATA (Block Guide, seção 3).
@@ -298,5 +297,3 @@ module minisoc_top (
         .aes_o_data    (aes_mem_rdata)
     );
 endmodule
-
-`default_nettype wire

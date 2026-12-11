@@ -1,5 +1,4 @@
 `timescale 1ns/1ps
-`default_nettype none
 
 // FIPS-197, seção 5.3.3: matriz com coeficientes 0e/0b/0d/09.
 // Fatoração: corrigir pares de linhas opostas e aplicar MixColumns direto.
@@ -31,5 +30,3 @@ module minisoc_aes_inv_mix_columns (
         .o_state (o_state)
     );
 endmodule
-
-`default_nettype wire

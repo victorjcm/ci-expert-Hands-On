@@ -1,5 +1,4 @@
 `timescale 1ns/1ps
-`default_nettype none
 
 module tb_minisoc_aes_semana_02;
     logic [7:0] byte_in;
@@ -151,5 +150,3 @@ module tb_minisoc_aes_semana_02;
         $fatal(1, "FAIL testbench timeout");
     end
 endmodule
-
-`default_nettype wire

@@ -1,5 +1,4 @@
 `timescale 1ns/1ps
-`default_nettype none
 
 // AES-128: K0 na aceitação e K1..K10 nas dez bordas seguintes.
 // Banco pré-computado para permitir leitura direta ou inversa das round keys.
@@ -78,5 +77,3 @@ module minisoc_aes_key_exp (
         end
     end
 endmodule
-
-`default_nettype wire

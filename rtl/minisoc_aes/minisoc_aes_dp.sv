@@ -1,5 +1,4 @@
 `timescale 1ns/1ps
-`default_nettype none
 
 // Datapath AES-128 iterativo: AddRoundKey inicial e dez rodadas.
 // O controlador deve manter o banco de chaves válido e estável durante busy.
@@ -84,5 +83,3 @@ module minisoc_aes_dp (
         end
     end
 endmodule
-
-`default_nettype wire

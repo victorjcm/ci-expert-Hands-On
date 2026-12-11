@@ -1,5 +1,4 @@
 `timescale 1ns/1ps
-`default_nettype none
 
 // Modelo de integração: referência de 2 GHz, sem modelo analógico de PLL.
 // Aguarda 8..39 ciclos após aceitar enable e alinha a liberação à descida.
@@ -75,5 +74,3 @@ module minisoc_pll_mock #(
     assign o_sys_clk = selected_clk & gate_q;
     assign o_locked = gate_q;
 endmodule
-
-`default_nettype wire

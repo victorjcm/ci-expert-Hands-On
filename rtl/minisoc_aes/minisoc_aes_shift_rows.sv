@@ -1,5 +1,4 @@
 `timescale 1ns/1ps
-`default_nettype none
 
 // ShiftRows direto: s_out[r][c] = s_in[r][(c+r) % 4].
 // Serialização por colunas; apenas conexões fixas, sem deslocador ou armazenamento.
@@ -15,5 +14,3 @@ module minisoc_aes_shift_rows (
         i_state[31:24], i_state[119:112], i_state[79:72], i_state[39:32]
     };
 endmodule
-
-`default_nettype wire

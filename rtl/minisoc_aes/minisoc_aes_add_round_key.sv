@@ -1,5 +1,4 @@
 `timescale 1ns/1ps
-`default_nettype none
 
 // AddRoundKey é sua própria inversa. Os dois barramentos ordenam bytes por coluna.
 module minisoc_aes_add_round_key (
@@ -9,5 +8,3 @@ module minisoc_aes_add_round_key (
 );
     assign o_state = i_state ^ i_round_key;
 endmodule
-
-`default_nettype wire

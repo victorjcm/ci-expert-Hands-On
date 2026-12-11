@@ -1,5 +1,4 @@
 `timescale 1ns/1ps
-`default_nettype none
 
 module tb_minisoc_semana_06;
     logic clk = 1'b0;
@@ -431,5 +430,3 @@ module tb_minisoc_semana_06;
         #5000000 $fatal(1, "Timeout global da semana 6");
     end
 endmodule
-
-`default_nettype wire

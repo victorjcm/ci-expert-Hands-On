@@ -1,5 +1,4 @@
 `timescale 1ns/1ps
-`default_nettype none
 
 // S-box direta do AES: tabela da FIPS-197 (2001), seção 5.1.1, Figura 7.
 // O nibble alto seleciona a linha; o nibble baixo seleciona a coluna.
@@ -305,5 +304,3 @@ module minisoc_aes_sbox (
 
     assign o_byte = lookup_sbox(i_byte);
 endmodule
-
-`default_nettype wire

@@ -1,5 +1,4 @@
 `timescale 1ns/1ps
-`default_nettype none
 
 // Memória single-port: o conteúdo e a saída de leitura não possuem reset.
 // Na transferência, o mestre externo deve estar quiescente, com mem_clk=0
@@ -51,5 +50,3 @@ module minisoc_memory (
             read_data_q <= memory[port_addr];
     end
 endmodule
-
-`default_nettype wire

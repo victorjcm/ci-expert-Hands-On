@@ -1,5 +1,4 @@
 `timescale 1ns/1ps
-`default_nettype none
 
 // ShiftRows inverso: s_out[r][c] = s_in[r][(c-r+4) % 4].
 // Ordem dos bytes de entrada na saída: 0,13,10,7, 4,1,14,11, 8,5,2,15, 12,9,6,3.
@@ -14,5 +13,3 @@ module minisoc_aes_inv_shift_rows (
         i_state[31:24], i_state[55:48], i_state[79:72], i_state[103:96]
     };
 endmodule
-
-`default_nettype wire
