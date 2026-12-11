@@ -14,6 +14,7 @@ tb/build/
 syn/reports/
 syn/output/
 syn/work/
+syn/logs/
 syn/alib/
 syn/command.log
 syn/filenames.log
@@ -23,5 +24,6 @@ syn/minisoc_top.ddc
 syn/minisoc_aes_sbox_syn.v
 syn/minisoc_aes_sbox_syn.ddc
 syn/minisoc_aes_sbox.ddc
+resultados/
 
 

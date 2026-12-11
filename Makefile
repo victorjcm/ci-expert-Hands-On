@@ -70,6 +70,35 @@ run: compile
 	./simv -l simv.log
 
 # ==========================================
+# Compactar arquivos gerados
+# ==========================================
+# Copia logs, waveforms e resultados de síntese existentes para uma pasta
+# com data e hora e a compacta em $(ZIP_DIR). Arquivos ausentes são ignorados.
+# Usa zip quando disponível; senão, tar.gz.
+ZIP_DIR   = resultados
+ZIP_FILES = vlogan.log vcs.log simv.log *.vcd *.fsdb \
+			command.log filenames.log default.svf \
+			$(SYN_DIR)/reports \
+			$(SYN_DIR)/output \
+			$(SYN_DIR)/logs
+
+zip:
+	@name=minisoc_$$(date +%Y-%m-%d_%H%M%S); \
+	mkdir -p $(ZIP_DIR)/$$name; \
+	for f in $(ZIP_FILES); do \
+		if [ -e "$$f" ]; then cp -r --parents "$$f" $(ZIP_DIR)/$$name/; fi; \
+	done; \
+	if command -v zip >/dev/null 2>&1; then \
+		(cd $(ZIP_DIR) && zip -qr $$name.zip $$name); \
+		arq=$(ZIP_DIR)/$$name.zip; \
+	else \
+		tar -czf $(ZIP_DIR)/$$name.tar.gz -C $(ZIP_DIR) $$name; \
+		arq=$(ZIP_DIR)/$$name.tar.gz; \
+	fi; \
+	rm -rf $(ZIP_DIR)/$$name; \
+	echo "Arquivos gerados compactados em $$arq"
+
+# ==========================================
 # Abrir waveform
 # ==========================================
 wave:
@@ -78,9 +107,31 @@ wave:
 # ==========================================
 # Síntese
 # ==========================================
-# O Tcl de integração ainda requer minisoc_top, elaboração e constraints.
+# Fluxo bottom-up: SPI -> AES -> chip. Cada etapa grava o log em
+# $(SYN_LOG_DIR); relatórios em $(SYN_DIR)/reports/<etapa> e
+# ddc/netlist em $(SYN_DIR)/output/<etapa>.
+#   make synth_spi  - bloco SPI          (syn/synth_spi.tcl + syn/spi.sdc)
+#   make synth_aes  - bloco AES          (syn/synth_aes.tcl + syn/aes.sdc)
+#   make synth_top  - chip, usa os ddc   (syn/synth.tcl + syn/constraints.sdc)
+#   make synth      - as três etapas, em ordem
+SYN_LOG_DIR = $(SYN_DIR)/logs
+
 synth:
-	dc_shell -f $(SYN_DIR)/synth.tcl
+	$(MAKE) synth_spi
+	$(MAKE) synth_aes
+	$(MAKE) synth_top
+
+synth_spi:
+	@mkdir -p $(SYN_LOG_DIR)
+	dc_shell -f $(SYN_DIR)/synth_spi.tcl | tee $(SYN_LOG_DIR)/synth_spi.log
+
+synth_aes:
+	@mkdir -p $(SYN_LOG_DIR)
+	dc_shell -f $(SYN_DIR)/synth_aes.tcl | tee $(SYN_LOG_DIR)/synth_aes.log
+
+synth_top:
+	@mkdir -p $(SYN_LOG_DIR)
+	dc_shell -f $(SYN_DIR)/synth.tcl | tee $(SYN_LOG_DIR)/synth_top.log
 
 # ==========================================
 # Limpeza da síntese
@@ -93,6 +144,7 @@ clean_synth:
 		$(SYN_DIR)/reports \
 		$(SYN_DIR)/output \
 		$(SYN_DIR)/work \
+		$(SYN_DIR)/logs \
 		$(SYN_DIR)/alib
 	rm -f \
 		default.svf \
@@ -131,4 +183,5 @@ clean_sim:
 # ==========================================
 clean: clean_sim clean_synth
 
-.PHONY: syntax vectors compile run wave synth clean clean_sim clean_synth
+.PHONY: syntax vectors compile run wave synth synth_spi synth_aes synth_top \
+		zip clean clean_sim clean_synth

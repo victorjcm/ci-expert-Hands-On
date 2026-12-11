@@ -1,9 +1,13 @@
 # ============================================================
-# Script de Síntese
+# Script de Síntese do MiniSoC AES (minisoc_top)
 # ============================================================
-# Executar a partir da raiz do repositório.
-# Fluxo de integração pendente: minisoc_top.sv ainda não existe nesta entrega.
-# Preparar fontes, elaboração, link e SDC antes de utilizar este roteiro.
+# Etapa 3 do fluxo bottom-up (SPI -> AES -> chip).
+# Executar a partir da raiz do repositório: make synth_top
+# (log em syn/logs/synth_top.log). make synth roda as três etapas.
+# Constraints: syn/constraints.sdc
+# Requer os ddc das etapas anteriores (make synth_spi e make synth_aes).
+# PLL e memória entram como caixas-pretas (syn/bbox/).
+# Saídas: syn/reports/top/ (relatórios) e syn/output/top/ (ddc e netlist).
 
 # ------------------------------------------------------------
 # Carregar configuração
@@ -13,14 +17,39 @@ set search_path [list . .. ./libs]
 set target_library "saed32rvt_tt1v25c.db"
 set link_library "* $target_library"
 
+set DESIGN  minisoc_top
+set REP_DIR syn/reports/top
+set OUT_DIR syn/output/top
+
+set SPI_DDC syn/output/spi/minisoc_spi.ddc
+set AES_DDC syn/output/aes/minisoc_aes_top.ddc
+
+foreach ddc [list $SPI_DDC $AES_DDC] {
+  if {![file exists $ddc]} {
+    puts "ERRO: $ddc não encontrado. Rodar antes make synth_spi e make synth_aes."
+    exit 1
+  }
+}
+
+file mkdir $REP_DIR
+file mkdir $OUT_DIR
+
+# Biblioteca de trabalho separada por etapa.
+file mkdir syn/work/top
+define_design_lib WORK -path syn/work/top
+
 # ------------------------------------------------------------
-# Ler RTL
+# Ler blocos já sintetizados e o RTL de integração
 # ------------------------------------------------------------
 
+# SPI e AES vêm mapeados das etapas 1 e 2. O RTL deles não é lido aqui.
+read_ddc $SPI_DDC
+read_ddc $AES_DDC
+
+# Stubs do PLL e da memória (só portas) no lugar do RTL, e o top.
 analyze -format sverilog {
-  rtl/minisoc_aes/minisoc_aes_sbox.sv
-  rtl/minisoc_aes/minisoc_aes_sub_bytes.sv
-  rtl/minisoc_aes/minisoc_aes_shift_rows.sv
+  syn/bbox/minisoc_pll_mock_bb.sv
+  syn/bbox/minisoc_memory_bb.sv
   rtl/minisoc_top.sv
 }
 
@@ -28,41 +57,49 @@ analyze -format sverilog {
 # Elaborar
 # ------------------------------------------------------------
 
-# Implementar minisoc_top.sv e habilitar elaboração/link antes da síntese.
-#elaborate minisoc_top
+# Conferir no log a tabela "Inferred memory devices" do top: nenhum Latch.
+# O link resolve u_spi e u_aes com os designs lidos dos ddc.
+elaborate $DESIGN
+current_design $DESIGN
+link
 
-#link
+# Blocos preservados: o compile do top mapeia só a lógica de integração
+# (resets, pontes de comando e status, sincronizador de owner).
+# Caixas-pretas preservadas: sem dont_touch, os stubs vazios seriam removidos.
+set_dont_touch [get_cells {u_spi u_aes u_pll u_mem}]
 
 # ------------------------------------------------------------
 # Constraints
 # ------------------------------------------------------------
 
-# Criar e habilitar o SDC antes de avaliar o timing do MiniSoC.
-#read_sdc syn/minisoc_top.sdc
+# Lido depois do link: o SDC usa os pinos u_pll/o_sys_clk e u_pll/o_locked.
+# source, e não read_sdc: o SDC usa comandos do DC fora do padrão SDC
+# (load_of, puts) e a variável target_library.
+source syn/constraints.sdc
+
+# Validação das constraints: clocks criados e cobertura do SDC
+# (registradores sem clock, portas sem delay, loops combinacionais).
+# Os pinos das caixas-pretas aparecem sem constraint: não há modelo de
+# timing do PLL e da memória.
+redirect $REP_DIR/clocks.rpt {
+  report_clocks
+}
+
+redirect $REP_DIR/check_timing.rpt {
+  check_timing
+}
 
 # ------------------------------------------------------------
 # Verificação do design
 # ------------------------------------------------------------
 
 puts "\n=================================================="
-puts "CHECK DESIGN"
+puts "CHECK DESIGN - $DESIGN"
 puts "=================================================="
 
-file mkdir syn/reports
-redirect syn/reports/check_design.rpt {
+# Avisos esperados: saídas não acionadas nos stubs u_pll e u_mem.
+redirect $REP_DIR/check_design.rpt {
   check_design
-}
-
-# ------------------------------------------------------------
-# Relatórios pré-síntese
-# ------------------------------------------------------------
-
-redirect syn/reports/area_pre.rpt {
-  report_area -hierarchy
-}
-
-redirect syn/reports/timing_pre.rpt {
-  report_timing -max_paths 10
 }
 
 # ------------------------------------------------------------
@@ -70,8 +107,12 @@ redirect syn/reports/timing_pre.rpt {
 # ------------------------------------------------------------
 
 puts "\n=================================================="
-puts "INICIANDO SÍNTESE"
+puts "INICIANDO SÍNTESE - $DESIGN"
 puts "=================================================="
+
+# Evita assign na netlist: portas ligadas à mesma net ou a constantes
+# recebem buffer.
+set_fix_multiple_port_nets -all -buffer_constants
 
 compile_ultra -no_autoungroup
 
@@ -79,45 +120,73 @@ compile_ultra -no_autoungroup
 # Relatórios pós-síntese
 # ------------------------------------------------------------
 
-redirect syn/reports/area_pos.rpt {
+redirect $REP_DIR/area.rpt {
   report_area -hierarchy
 }
 
-redirect syn/reports/timing_relatorio.rpt {
+# Pior caminho de setup em cada grupo de clock (clk, sys_clk, spi_sclk,
+# mem_clk), incluindo as fronteiras entre os blocos.
+redirect $REP_DIR/timing_setup.rpt {
   report_timing -max_paths 10
 }
 
-redirect syn/reports/power.rpt {
-  report_power
+# Caminhos de hold. Antes da árvore de clock, o resultado é indicativo.
+redirect $REP_DIR/timing_hold.rpt {
+  report_timing -delay_type min -max_paths 10
 }
 
-redirect syn/reports/setup_violations.rpt {
+# Potência por bloco, com atividade de chaveamento padrão, sem SAIF
+# (estimativa).
+redirect $REP_DIR/power.rpt {
+  report_power -hierarchy
+}
+
+redirect $REP_DIR/violations.rpt {
   report_constraint -all_violators
 }
 
+# Resumo de área, timing, células e violações.
+redirect $REP_DIR/qor.rpt {
+  report_qor
+}
+
+# Quantidade de células de cada tipo por bloco (ex.: flops do snapshot).
+redirect $REP_DIR/reference.rpt {
+  report_reference -hierarchy
+}
+
+# Critério de aceite: nenhum latch na lógica sintetizada. O latch de
+# owner da memória fica dentro da caixa-preta.
+redirect $REP_DIR/latches.rpt {
+  set latches [all_registers -level_sensitive]
+  echo "Latches em $DESIGN: [sizeof_collection $latches]"
+  if {[sizeof_collection $latches] > 0} {
+    query_objects $latches
+  }
+}
+
 # ------------------------------------------------------------
-# Exportar netlist
+# Exportar netlist e ddc
 # ------------------------------------------------------------
 
-write -format verilog -hierarchy -output syn/minisoc_top_syn.v
+# Nomes compatíveis com Verilog (ex.: barramentos e arrays sem escape).
+change_names -rules verilog -hierarchy
 
-write -format ddc -hierarchy -output syn/minisoc_top_syn.ddc
-
-# ------------------------------------------------------------
-# Salvar sessão do DC
-# ------------------------------------------------------------
-
-write_file -format ddc -hierarchy -output syn/minisoc_top.ddc
+# Netlist hierárquica do chip: inclui SPI e AES mapeados e os módulos
+# vazios do PLL e da memória.
+write -format verilog -hierarchy -output $OUT_DIR/${DESIGN}_syn.v
+write -format ddc -hierarchy -output $OUT_DIR/${DESIGN}.ddc
 
 puts "\n=================================================="
-puts "SÍNTESE CONCLUÍDA"
+puts "SÍNTESE CONCLUÍDA - $DESIGN"
 puts "=================================================="
-puts "Arquivos gerados:"
-puts "  syn/reports/area_pos.rpt"
-puts "  syn/reports/timing_relatorio.rpt"
-puts "  syn/reports/power.rpt"
-puts "  syn/reports/setup_violations.rpt"
-puts "  syn/minisoc_top_syn.v"
-puts "  syn/minisoc_top_syn.ddc"
-puts "  syn/minisoc_top.ddc"
+puts "Relatórios em $REP_DIR:"
+puts "  clocks.rpt, check_timing.rpt, check_design.rpt"
+puts "  area.rpt, timing_setup.rpt, timing_hold.rpt, power.rpt"
+puts "  violations.rpt, qor.rpt, reference.rpt, latches.rpt"
+puts "Netlist e ddc em $OUT_DIR:"
+puts "  ${DESIGN}_syn.v"
+puts "  ${DESIGN}.ddc"
 puts "=================================================="
+
+exit
