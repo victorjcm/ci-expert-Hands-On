@@ -48,9 +48,14 @@ module minisoc_spi #(
                      && (rx_shift[6:0] == 7'h7e);
     assign spi_miso = spi_cs_n ? 1'b0 : miso_q;
 
+    // Reset assíncrono da transação serial: reset global ou CS inativo.
+    // Um único sinal no reset do always_ff, como a síntese exige (ELAB-303);
+    // é a mesma porta lógica que o OR anterior inferia.
+    wire serial_rst_n = rst_n && !spi_cs_n;
+
     // CS limpa somente a transação serial. O contador satura após um frame.
-    always_ff @(posedge spi_sclk or posedge spi_cs_n or negedge rst_n) begin
-        if (!rst_n || spi_cs_n) begin
+    always_ff @(posedge spi_sclk or negedge serial_rst_n) begin
+        if (!serial_rst_n) begin
             rx_shift <= 40'd0;
             rx_count <= 6'd0;
         end else if (rx_count < 6'd40) begin
@@ -220,8 +225,8 @@ module minisoc_spi #(
     end
 
     // Oito zeros de cabeçalho, seguidos pelo snapshot nos clocks 9..40.
-    always_ff @(negedge spi_sclk or posedge spi_cs_n or negedge rst_n) begin
-        if (!rst_n || spi_cs_n) begin
+    always_ff @(negedge spi_sclk or negedge serial_rst_n) begin
+        if (!serial_rst_n) begin
             tx_shift <= 32'd0;
             miso_q   <= 1'b0;
         end else if (rx_count == 6'd8) begin
