@@ -136,6 +136,8 @@ synth_top:
 # ==========================================
 # Limpeza da síntese
 # ==========================================
+# *.mr, *.pvl e *.syn na raiz: biblioteca WORK de execuções antigas do DC,
+# que usavam a raiz como pasta de trabalho. Hoje ficam em $(SYN_DIR)/work.
 clean_synth:
 	rm -rf \
 		./alib-52 \
@@ -147,6 +149,9 @@ clean_synth:
 		$(SYN_DIR)/logs \
 		$(SYN_DIR)/alib
 	rm -f \
+		*.mr \
+		*.pvl \
+		*.syn \
 		default.svf \
 		$(SYN_DIR)/minisoc_aes_sbox_syn.v \
 		$(SYN_DIR)/minisoc_aes_sbox_syn.ddc \
@@ -169,6 +174,7 @@ clean_sim:
 		*.daidir \
 		novas* \
 		AN.DB \
+		work.lib++ \
 		ucli.key \
 		verdi* \
 		DVEfiles \
