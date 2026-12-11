@@ -105,9 +105,12 @@ puts "=================================================="
 # recebem buffer.
 set_fix_multiple_port_nets -all -buffer_constants
 
-# -timing_high_effort_script: mais esforço de otimização de timing
-# (execução 2; o baseline usou compile_ultra sem a opção).
-compile_ultra -timing_high_effort_script
+# Mais esforço de otimização de timing (execução 2; o baseline usou
+# compile_ultra sem ele). Nesta versão do DC a opção
+# -timing_high_effort_script é ignorada (OPT-1342); o esforço extra é
+# ligado pela variável oculta compile_timing_high_effort.
+set compile_timing_high_effort true
+compile_ultra
 
 # ------------------------------------------------------------
 # Relatórios pós-síntese
@@ -177,4 +180,3 @@ puts "  ${DESIGN}_syn.v"
 puts "  ${DESIGN}.ddc"
 puts "=================================================="
 
-exit
