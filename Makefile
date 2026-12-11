@@ -116,6 +116,10 @@ wave:
 #   make synth      - as três etapas, em ordem
 SYN_LOG_DIR = $(SYN_DIR)/logs
 
+# pipefail: o status da etapa é o do dc_shell, não o do tee. Assim um
+# erro (ex.: biblioteca ausente, falha de elaborate) interrompe make synth.
+SHELL := /bin/bash
+
 synth:
 	$(MAKE) synth_spi
 	$(MAKE) synth_aes
@@ -123,15 +127,15 @@ synth:
 
 synth_spi:
 	@mkdir -p $(SYN_LOG_DIR)
-	dc_shell -f $(SYN_DIR)/synth_spi.tcl | tee $(SYN_LOG_DIR)/synth_spi.log
+	set -o pipefail; dc_shell -f $(SYN_DIR)/synth_spi.tcl | tee $(SYN_LOG_DIR)/synth_spi.log
 
 synth_aes:
 	@mkdir -p $(SYN_LOG_DIR)
-	dc_shell -f $(SYN_DIR)/synth_aes.tcl | tee $(SYN_LOG_DIR)/synth_aes.log
+	set -o pipefail; dc_shell -f $(SYN_DIR)/synth_aes.tcl | tee $(SYN_LOG_DIR)/synth_aes.log
 
 synth_top:
 	@mkdir -p $(SYN_LOG_DIR)
-	dc_shell -f $(SYN_DIR)/synth.tcl | tee $(SYN_LOG_DIR)/synth_top.log
+	set -o pipefail; dc_shell -f $(SYN_DIR)/synth.tcl | tee $(SYN_LOG_DIR)/synth_top.log
 
 # ==========================================
 # Limpeza da síntese

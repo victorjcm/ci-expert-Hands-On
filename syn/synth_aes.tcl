@@ -12,9 +12,14 @@
 # Carregar configuração
 # ------------------------------------------------------------
 
-set search_path [list . .. ./libs]
-set target_library "saed32rvt_tt1v25c.db"
-set link_library "* $target_library"
+# Biblioteca SAED32, search_path e DesignWare (comum às três etapas).
+source syn/.synopsys_dc.setup
+
+# Sem a biblioteca, a síntese não tem células para mapear: parar aqui.
+if {[which $target_library] == ""} {
+  puts "ERRO: $target_library nao encontrada no search_path ($search_path)."
+  exit 1
+}
 
 set DESIGN  minisoc_aes_top
 set REP_DIR syn/reports/aes
@@ -32,7 +37,7 @@ define_design_lib WORK -path syn/work/aes
 # ------------------------------------------------------------
 
 # Transformações primeiro, depois expansão de chave, datapath e controle.
-analyze -format sverilog {
+if {![analyze -format sverilog {
   rtl/minisoc_aes/minisoc_aes_sbox.sv
   rtl/minisoc_aes/minisoc_aes_sub_bytes.sv
   rtl/minisoc_aes/minisoc_aes_shift_rows.sv
@@ -45,6 +50,9 @@ analyze -format sverilog {
   rtl/minisoc_aes/minisoc_aes_key_exp.sv
   rtl/minisoc_aes/minisoc_aes_dp.sv
   rtl/minisoc_aes/minisoc_aes_top.sv
+}]} {
+  puts "ERRO: analyze de $DESIGN falhou. Ver as mensagens acima."
+  exit 1
 }
 
 # ------------------------------------------------------------
@@ -52,9 +60,17 @@ analyze -format sverilog {
 # ------------------------------------------------------------
 
 # Conferir no log a tabela "Inferred memory devices": nenhum Latch.
-elaborate $DESIGN
+# Qualquer erro de elaborate ou link encerra o script: sem design, os
+# comandos seguintes só gerariam erros em cascata e relatórios vazios.
+if {![elaborate $DESIGN]} {
+  puts "ERRO: elaborate de $DESIGN falhou. Ver as mensagens acima."
+  exit 1
+}
 current_design $DESIGN
-link
+if {![link]} {
+  puts "ERRO: link de $DESIGN falhou. Ver as mensagens acima."
+  exit 1
+}
 
 # ------------------------------------------------------------
 # Constraints
@@ -91,7 +107,7 @@ redirect $REP_DIR/check_design.rpt {
 # ------------------------------------------------------------
 
 puts "\n=================================================="
-puts "INICIANDO SÍNTESE - $DESIGN"
+puts "INICIANDO SINTESE - $DESIGN"
 puts "=================================================="
 
 # Evita assign na netlist: portas ligadas à mesma net ou a constantes
@@ -160,9 +176,9 @@ write -format verilog -hierarchy -output $OUT_DIR/${DESIGN}_syn.v
 write -format ddc -hierarchy -output $OUT_DIR/${DESIGN}.ddc
 
 puts "\n=================================================="
-puts "SÍNTESE CONCLUÍDA - $DESIGN"
+puts "SINTESE CONCLUIDA - $DESIGN"
 puts "=================================================="
-puts "Relatórios em $REP_DIR:"
+puts "Relatorios em $REP_DIR:"
 puts "  clocks.rpt, check_timing.rpt, check_design.rpt"
 puts "  area.rpt, timing_setup.rpt, timing_hold.rpt, power.rpt"
 puts "  violations.rpt, qor.rpt, reference.rpt, latches.rpt"

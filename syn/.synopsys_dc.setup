@@ -1,0 +1,21 @@
+# ============================================================
+# Configuração do Design Compiler para SAED32
+# ============================================================
+# Lida pelos três scripts de síntese (synth_spi.tcl, synth_aes.tcl e
+# synth.tcl). Mesma configuração de biblioteca do projeto vending, que
+# sintetiza no servidor com sucesso.
+# Executar os scripts a partir da raiz do repositório: libs/ é relativo a ela.
+
+# Mantém o search_path padrão do DC (gtech, DesignWare) e acrescenta libs/.
+set search_path "$search_path ./libs"
+
+# Corner típico: 1,05 V, 25 °C.
+set target_library "saed32rvt_tt1p05v25c.db"
+
+# DesignWare, usada pelo compile_ultra (somadores, comparadores etc.).
+set synthetic_library "dw_foundation.sldb"
+
+set link_library "* $target_library $synthetic_library"
+
+# Aviso na elaboração se algum always inferir latch (critério de aceite).
+set hdlin_check_no_latch true
