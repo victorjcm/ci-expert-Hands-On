@@ -105,7 +105,9 @@ puts "=================================================="
 # recebem buffer.
 set_fix_multiple_port_nets -all -buffer_constants
 
-compile_ultra
+# -timing_high_effort_script: mais esforço de otimização de timing
+# (execução 2; o baseline usou compile_ultra sem a opção).
+compile_ultra -timing_high_effort_script
 
 # ------------------------------------------------------------
 # Relatórios pós-síntese

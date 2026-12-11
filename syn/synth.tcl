@@ -130,7 +130,10 @@ puts "=================================================="
 # recebem buffer.
 set_fix_multiple_port_nets -all -buffer_constants
 
-compile_ultra -no_autoungroup
+# -timing_high_effort_script: mais esforço de otimização de timing
+# (execução 2; o baseline usou compile_ultra sem a opção). Só a lógica
+# do top é otimizada: SPI e AES estão com dont_touch.
+compile_ultra -no_autoungroup -timing_high_effort_script
 
 # ------------------------------------------------------------
 # Relatórios pós-síntese

@@ -116,7 +116,9 @@ set_fix_multiple_port_nets -all -buffer_constants
 
 # -no_autoungroup mantém key_exp, dp e as transformações como blocos
 # separados, para a área e a potência por subbloco.
-compile_ultra -no_autoungroup
+# -timing_high_effort_script: mais esforço de otimização de timing
+# (execução 2; o baseline usou compile_ultra sem a opção).
+compile_ultra -no_autoungroup -timing_high_effort_script
 
 # ------------------------------------------------------------
 # Relatórios pós-síntese
