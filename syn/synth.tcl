@@ -130,7 +130,9 @@ puts "=================================================="
 # recebem buffer.
 set_fix_multiple_port_nets -all -buffer_constants
 
-compile_ultra -no_autoungroup
+# Sem -no_autoungroup. SPI e AES continuam como blocos, por causa do
+# dont_touch; só a lógica do próprio top fica livre para reorganizar.
+compile_ultra
 
 # ------------------------------------------------------------
 # Relatórios pós-síntese

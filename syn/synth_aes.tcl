@@ -114,9 +114,10 @@ puts "=================================================="
 # recebem buffer.
 set_fix_multiple_port_nets -all -buffer_constants
 
-# -no_autoungroup mantém key_exp, dp e as transformações como blocos
-# separados, para a área e a potência por subbloco.
-compile_ultra -no_autoungroup
+# Sem -no_autoungroup: a ferramenta pode desfazer a hierarquia interna do
+# AES (key_exp, dp e transformações) para otimizar através das fronteiras.
+# Os relatórios por subbloco podem perder essas divisões.
+compile_ultra
 
 # ------------------------------------------------------------
 # Relatórios pós-síntese
