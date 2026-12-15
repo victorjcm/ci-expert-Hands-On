@@ -25,10 +25,11 @@ create_clock -name clk -period 0.5 [get_ports clk]
 set_clock_uncertainty 0.05 [get_clocks clk]
 set_clock_transition  0.05 [get_clocks clk]
 
-# 2. sys_clk: saída do PLL. O pior caso de timing é o divisor /1
-#    (mesmo período de clk). Definido na saída do PLL, que será tratado
-#    como caixa-preta; por isso create_clock e não create_generated_clock.
-create_clock -name sys_clk -period 0.5 [get_pins u_pll/o_sys_clk]
+# 2. sys_clk: saída do PLL. O AES trabalha a 1 GHz (divisor /2); o
+#    divisor /1 fica fora da especificação do AES. Definido na saída do
+#    PLL, que será tratado como caixa-preta; por isso create_clock e não
+#    create_generated_clock. Manter igual ao SYS_CLK_PERIOD de aes.sdc.
+create_clock -name sys_clk -period 1.0 [get_pins u_pll/o_sys_clk]
 set_clock_uncertainty 0.05 [get_clocks sys_clk]
 set_clock_transition  0.05 [get_clocks sys_clk]
 
@@ -67,7 +68,7 @@ set_clock_transition  0.1 [get_clocks mem_clk]
 #                    liberação de ctrl_rst_n nos flops de spi_sclk
 # O clock pré-CTS é ideal, então o atraso de clock não entra no valor.
 
-set_max_delay 0.5  -from [get_clocks clk]      -to [get_clocks sys_clk]
+set_max_delay 1.0  -from [get_clocks clk]      -to [get_clocks sys_clk]
 set_max_delay 0.5  -from [get_clocks sys_clk]  -to [get_clocks clk]
 set_max_delay 0.5  -from [get_clocks spi_sclk] -to [get_clocks clk]
 # Meio período de spi_sclk: a resposta é capturada na borda de descida.

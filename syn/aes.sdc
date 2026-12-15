@@ -23,10 +23,10 @@ set TYP_PIN  "A"
 # Clock
 # ============================================================
 
-# sys_clk: pior caso com o divisor /1 do PLL (mesmo período de clk).
-# Frequência-alvo a confirmar com o instrutor (D1). Se mudar, alterar
+# sys_clk: o AES trabalha a 1 GHz (divisor /2 do PLL sobre os 2 GHz de
+# clk). O divisor /1 fica fora da especificação do AES. Se mudar, alterar
 # também o período de sys_clk em syn/constraints.sdc.
-set SYS_CLK_PERIOD 0.5
+set SYS_CLK_PERIOD 1.0
 create_clock -name sys_clk -period $SYS_CLK_PERIOD [get_ports clk]
 set_clock_uncertainty 0.05 [get_clocks sys_clk]
 set_clock_transition  0.05 [get_clocks sys_clk]
