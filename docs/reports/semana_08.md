@@ -25,7 +25,7 @@ O RTL v1.0 foi sintetizado no Design Compiler com a biblioteca SAED32, em fluxo 
 
 | Clock | Período | Frequência | Origem |
 | --- | --- | --- | --- |
-| `clk` | 0,5 ns | 2 GHz | porta `clk` |
+| `clk` | 0,5 ns | 2 GHz (fixo, sem divisor) | porta `clk` |
 | `sys_clk` | 0,5 ns | 2 GHz (divisor /1, pior caso) | saída do PLL (`u_pll/o_sys_clk`) |
 | `spi_sclk` | 40 ns | 25 MHz | porta `spi_sclk` |
 | `mem_clk` | 5 ns | 200 MHz | porta `mem_clk` |
@@ -154,7 +154,7 @@ Nenhum aviso indica erro de RTL.
 
 ## Sugestões de melhorias
 
-O fator comum é o período de 0,5 ns em `clk` e `sys_clk`. Descontados o clock→Q, o setup e a incerteza, sobram ~0,34 ns de lógica, o que equivale a 4 a 6 portas no SAED32. Cada bloco tem, além disso, um ponto que concentra a violação:
+O fator comum é o período de 0,5 ns em `clk` e `sys_clk`. Descontados o clock→Q, o setup e a incerteza, sobram ~0,34 ns de lógica, o que equivale a 4 a 6 portas no SAED32. O `clk` é fixo em 2 GHz, porque não passa pelo divisor do PLL, então as violações do SPI e do top só podem ser resolvidas no RTL ou nas constraints; só o AES, em `sys_clk`, pode rodar mais devagar com os divisores. Cada bloco tem, além disso, um ponto que concentra a violação:
 
 | Bloco | Problema encontrado | Sugestão | Impacto esperado |
 | --- | --- | --- | --- |
@@ -164,13 +164,25 @@ O fator comum é o período de 0,5 ns em `clk` e `sys_clk`. Descontados o clock�
 | AES | Expansão de chave: mux 11:1 de 128 bits + S-box + cadeia de XOR | Calcular a próxima chave a partir de um registrador fixo, sem o mux | reduz −1,61 ns |
 | Top | Um enable para 357 flops do snapshot (árvore de buffers ~1 ns) | Registrar e duplicar o enable antes de distribuir | reduz −1,53 ns em `clk` |
 | SPI | Decisão do mailbox, decodificação e mux de leitura em um ciclo | Separar a decodificação e a ação em dois ciclos (o frame fica estável vários ciclos) | resolve −0,16 ns |
-| Todos | Alvo de 2 GHz em `clk` e `sys_clk` | Confirmar com o instrutor a frequência alvo e o divisor do PLL a considerar no timing | define se a v1.0 precisa de mudanças de arquitetura |
+| AES | `sys_clk` a 2 GHz no divisor /1 | Confirmar com o instrutor qual divisor do PLL deve ser considerado no timing (`clk` é fixo em 2 GHz) | define se o AES precisa de mudanças de arquitetura |
 | Chip | Wire load model `280000` pessimista para nets locais; potência do chip inválida | Síntese em modo topográfico (precisa das bibliotecas físicas do SAED32) e SAIF da simulação | números de timing e potência mais realistas |
 
 **Correção aplicada depois da síntese:** a S-box inversa ([minisoc_aes_inv_sbox.sv](../../rtl/minisoc_aes/minisoc_aes_inv_sbox.sv)) já foi trocada pela tabela da FIPS-197. A nova versão ainda não foi simulada nem sintetizada, então os resultados acima são da versão calculada. As demais sugestões ficam registradas e não foram implementadas.
+
+## Recomendações de melhorias nos constraints
+
+**1. Limite de fanout baixo.** O `set_max_fanout 8` obriga a ferramenta a dividir qualquer sinal que vá para muitos flops em uma árvore de buffers com vários estágios. Isso não aparece como violação, porque o limite é sempre respeitado, mas aparece como atraso: no top, o enable que carrega o snapshot de comando atravessa vários inversores pequenos antes de chegar aos flops, e essa árvore responde por cerca de metade do pior caminho de `clk`. Um limite maior pode reduzir os estágios, mas também deixa cada estágio mais carregado, então só uma nova síntese mostra se compensa.
+
+**2. Liberação do reset não é verificada.** A checagem de recovery/removal está desligada no fluxo, então a ferramenta não analisa o instante em que os resets assíncronos são soltos. O reset do AES, que chega a milhares de flops em um ciclo de 0,5 ns, provavelmente teria problema de timing que hoje não aparece em nenhum relatório.
+
+**3. Sem limite de transição.** Os SDC não definem `set_max_transition`, então vale o limite padrão da biblioteca, que é folgado para clocks de 0,5 ns. Com isso, a ferramenta aceita bordas lentas em nets muito carregadas, e o modelo de fio tende a subestimá-las. Um limite próprio para os domínios de 2 GHz deixaria a netlist mais realista. Não melhora a folga diretamente, mas evita que a síntese esconda bordas lentas que apareceriam depois do layout.
+
+**4. Travessias de clock mais apertadas que o necessário.** Os dados que atravessam de um domínio para outro ficam parados por dois ou três ciclos antes de serem usados, mas o SDC exige que cheguem em um só. Isso cria violações que não existem de fato no SPI e, provavelmente, no status do top e na síntese isolada do AES. Um limite de dois períodos, só para esses dados, seria uma correção legítima.
+
+**5. Memória e PLL sem timing.** Como são caixas-pretas vazias, nenhum caminho entra ou sai delas: a interface entre o AES e a memória não é verificada no chip, e as constraints da porta externa da memória ficam sem efeito. O resultado é que parte do chip simplesmente não está sendo analisada.
 
 ## Pendências
 
 - Executar `make run` para validar a S-box inversa em tabela.
 - Repetir `make synth` e comparar com este baseline.
-- Confirmar com o instrutor a frequência alvo de `clk` e `sys_clk`.
+- Confirmar com o instrutor qual divisor do PLL deve ser considerado no timing de `sys_clk` (`clk` é fixo em 2 GHz).
