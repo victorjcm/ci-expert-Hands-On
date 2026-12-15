@@ -131,7 +131,7 @@ set_output_delay 1.0 -clock mem_clk $outputs_mem
 # Fanout e ambiente
 # ============================================================
 
-set_max_fanout 8 [current_design]
+set_max_fanout 16 [current_design]
 
 set inputs_no_clks [remove_from_collection [all_inputs] [get_ports {clk spi_sclk mem_clk}]]
 set_driving_cell -lib_cell $TYP_CELL -pin Y $inputs_no_clks

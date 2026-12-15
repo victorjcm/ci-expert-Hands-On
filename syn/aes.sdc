@@ -74,7 +74,7 @@ set_output_delay $IO_DELAY -clock sys_clk \
 # Fanout e ambiente
 # ============================================================
 
-set_max_fanout 8 [current_design]
+set_max_fanout 16 [current_design]
 
 set inputs_no_clks [remove_from_collection [all_inputs] [get_ports clk]]
 set_driving_cell -lib_cell $TYP_CELL -pin Y $inputs_no_clks
