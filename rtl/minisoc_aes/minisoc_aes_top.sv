@@ -56,8 +56,10 @@ module minisoc_aes_top (
     assign o_mem_addr = {block_index_q, word_index_q};
     assign o_mem_data = output_q[127 - 32*word_index_q -: 32];
     assign o_mem_wr_en = rst_n && i_mem_owned && (state_q == WRITE_WORD);
-    assign key_start = rst_n && (state_q == KEY_START) && !key_busy;
-    assign dp_start = rst_n && (state_q == AES_START) && !dp_busy && keys_ready;
+    // Sem rst_n aqui: com reset ativo, state_q já está em IDLE e os flops de
+    // destino (key_exp e datapath) estão presos pelo reset assíncrono.
+    assign key_start = (state_q == KEY_START) && !key_busy;
+    assign dp_start = (state_q == AES_START) && !dp_busy && keys_ready;
     assign decrypt_primitive = decrypt_q && (mode_q != MODE_CTR);
 
     minisoc_aes_key_exp u_key_exp (
@@ -96,17 +98,21 @@ module minisoc_aes_top (
                 IDLE: begin
                     // START sem ownership é ignorado, sem enfileiramento.
                     if (i_start && i_mem_owned) begin
+                        // Configuração capturada em todo START, sem esperar
+                        // config_valid. Valores inválidos nunca são usados:
+                        // o engine só sai de IDLE com um START válido, que
+                        // sobrescreve todos estes registradores.
+                        key_q        <= i_key;
+                        iv_q         <= i_iv;
+                        chain_q      <= i_iv;
+                        counter_q    <= i_counter;
+                        mode_q       <= i_mode;
+                        decrypt_q    <= i_decrypt;
+                        num_blocks_q <= i_num_blocks[8:0];
                         if (!config_valid) begin
                             // Preservar DONE e BLOCKS_DONE da última operação.
                             o_error <= 1'b1;
                         end else begin
-                            key_q         <= i_key;
-                            iv_q          <= i_iv;
-                            chain_q       <= i_iv;
-                            counter_q     <= i_counter;
-                            mode_q        <= i_mode;
-                            decrypt_q     <= i_decrypt;
-                            num_blocks_q  <= i_num_blocks[8:0];
                             block_index_q <= 8'd0;
                             word_index_q  <= 2'd0;
                             input_q       <= 128'd0;
