@@ -19,8 +19,11 @@ module minisoc_aes_dp (
     logic [3:0] round_q;
     logic decrypt_q;
     wire [127:0] sub_state, shift_state, mix_state;
-    wire [127:0] inv_shift_state, inv_sub_state, inv_mix_state;
-    wire [127:0] add_input, add_state, round_state;
+    wire [127:0] inv_shift_state, inv_sub_state;
+    wire last_round;
+    wire sel_enc_mid, sel_enc_last, sel_dec_mid, sel_dec_last;
+    wire [127:0] init_state, enc_mid_state, enc_last_state;
+    wire [127:0] dec_add_state, dec_mid_state, round_state;
 
     // Em IDLE, a chave inicial precisa estar disponível antes da aceitação.
     assign o_round_index = o_busy
@@ -39,19 +42,37 @@ module minisoc_aes_dp (
     minisoc_aes_inv_sub_bytes u_inv_sub (
         .i_state(inv_shift_state), .o_state(inv_sub_state));
 
-    // Uma única instância de AddRoundKey atende à inicialização e às rodadas.
-    assign add_input = !o_busy ? i_block
-                     : decrypt_q ? inv_sub_state
-                     : (round_q == 4'd10) ? shift_state : mix_state;
-    minisoc_aes_add_round_key u_add (
-        .i_state(add_input), .i_round_key(i_round_key), .o_state(add_state));
-    minisoc_aes_inv_mix_columns u_inv_mix (
-        .i_state(add_state), .o_state(inv_mix_state));
+    // Seleções da rodada: vêm só de registradores e ficam prontas no início
+    // do ciclo, bem antes do dado que passa pela S-box.
+    assign last_round   = (round_q == 4'd10);
+    assign sel_enc_mid  = !decrypt_q && !last_round;
+    assign sel_enc_last = !decrypt_q &&  last_round;
+    assign sel_dec_mid  =  decrypt_q && !last_round;
+    assign sel_dec_last =  decrypt_q &&  last_round;
+
+    // Um AddRoundKey por variante: o XOR da chave vem antes da escolha,
+    // para que o caminho crítico não passe por um mux antes do XOR.
+    minisoc_aes_add_round_key u_add_init (
+        .i_state(i_block), .i_round_key(i_round_key), .o_state(init_state));
+    minisoc_aes_add_round_key u_add_enc_mid (
+        .i_state(mix_state), .i_round_key(i_round_key), .o_state(enc_mid_state));
+    // Na rodada 10, a encriptação desvia MixColumns.
+    minisoc_aes_add_round_key u_add_enc_last (
+        .i_state(shift_state), .i_round_key(i_round_key), .o_state(enc_last_state));
+    minisoc_aes_add_round_key u_add_dec (
+        .i_state(inv_sub_state), .i_round_key(i_round_key), .o_state(dec_add_state));
 
     // Inversa convencional: XOR da chave antes de InvMixColumns.
-    // Na rodada 10, as duas direções desviam MixColumns/InvMixColumns.
-    assign round_state = (decrypt_q && (round_q != 4'd10))
-                       ? inv_mix_state : add_state;
+    // Na rodada 10, a decriptação desvia InvMixColumns (usa dec_add_state).
+    minisoc_aes_inv_mix_columns u_inv_mix (
+        .i_state(dec_add_state), .o_state(dec_mid_state));
+
+    // Escolha única no fim da rodada, em AND-OR: as quatro seleções são
+    // mutuamente exclusivas e sempre há exatamente uma ativa.
+    assign round_state = (enc_mid_state  & {128{sel_enc_mid}})
+                       | (enc_last_state & {128{sel_enc_last}})
+                       | (dec_mid_state  & {128{sel_dec_mid}})
+                       | (dec_add_state  & {128{sel_dec_last}});
 
     always_ff @(posedge clk or negedge rst_n) begin
         if (!rst_n) begin
@@ -74,7 +95,8 @@ module minisoc_aes_dp (
                     round_q <= round_q + 4'd1;
                 end
             end else if (i_start && i_keys_ready) begin
-                state_q   <= add_state;
+                // AddRoundKey inicial com K0 (ou K10 na decriptação).
+                state_q   <= init_state;
                 round_q   <= 4'd1;
                 decrypt_q <= i_decrypt_primitive;
                 o_busy    <= 1'b1;
